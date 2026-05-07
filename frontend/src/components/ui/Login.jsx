@@ -1,0 +1,80 @@
+import React from "react"
+import { Label } from "./label"
+import { Input } from "./input"
+import Logo from "../shared/logo";
+import { Button } from "./button"
+import { Link } from "react-router-dom"
+import { useState } from "react"
+import axios from "axios"
+import { toast } from "sonner";
+import { useNavigate } from "react-router-dom";
+import { useDispatch } from "react-redux";
+import { setAuthUser } from "@/redux/authSlice";
+
+const Login = () => {
+    const [input, setInput] = useState({
+        email: "",
+        password: ""
+    });
+    const navigate = useNavigate();
+    const dispatch = useDispatch();
+
+    const changeHandler = (e) => {
+        setInput({ ...input, [e.target.name]: e.target.value });
+    }
+    const submitHandler = async (e) => {
+        e.preventDefault();  // Handle form submission logic here
+        console.log("Submit handler triggered!");
+        try {
+            const res = await axios.post("http://localhost:8000/api/v1/user/login", input, {
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                withCredentials: true
+            });
+            console.log(res);
+            localStorage.setItem("token", res.data.token);
+            if (res.data.success) {
+                dispatch(setAuthUser(res.data.user));
+                toast.success(res.data.message);
+                navigate("/");
+            }
+        } catch (error) {
+            toast.error(error.response?.data?.message);
+        }
+        console.log(input);
+    }
+
+    return (
+        <div className='flex items-center justify-center w-screen h-screen'>
+            <form onSubmit={submitHandler} className="w-96 p-8 shadow-lg">
+                <div className="w-full flex justify-center mb-5">
+                    <Logo />
+                </div>
+
+                <div>
+                    <Label>Email</Label>
+                    <Input
+                        type="email"
+                        name="email"
+                        value={input.email}
+                        onChange={changeHandler}
+                    />
+                </div>
+                <div>
+                    <Label>Password</Label>
+                    <Input
+                        type="password"
+                        name="password"
+                        value={input.password}
+                        onChange={changeHandler}
+                    />
+                </div>
+                <button type="submit" className="w-full my-5">Login</button>
+                <p className="text-sm text-center"> Don't have an account? <Link to="/signup" className="text-blue-600">Signup</Link> </p>
+            </form>
+        </div>
+    )
+}
+
+export default Login
